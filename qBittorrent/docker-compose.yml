@@ -1,0 +1,28 @@
+# docker-compose.yml
+# Este archivo define la configuración para desplegar un contenedor Docker que ejecuta qbittorrent-nox,
+# una versión sin interfaz gráfica del cliente de torrent qBittorrent.
+
+services:
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent  # Nombre del contenedor
+    environment:
+      - PGID=100  # ID del grupo del usuario que ejecuta el proceso dentro del contenedor
+      - PUID=1000  # ID del usuario que ejecuta el proceso dentro del contenedor
+      - TORRENTING_PORT=6881
+      - WEBUI_PORT=8080  # Puerto interno para la interfaz web de qBittorrent
+      - TZ=America/Santiago  # Zona horaria del contenedor (Santiago de Chile)
+    
+    # Configuración de puertos
+    ports:
+      - 6881:6881/tcp  # Puerto para el tráfico TCP de BitTorrent
+      - 6881:6881/udp  # Puerto para el tráfico UDP de BitTorrent
+      - 32768:8080/tcp  # Puerto para acceder a la interfaz web desde el host
+    
+    # Configuración de volúmenes para persistencia de datos
+    volumes:
+      - /share/Docker/qBittorrent/config:/config  # Volumen para la configuración de qBittorrent
+      - /share/Download:/downloads  # Volumen para los archivos descargados
+      
+    # Política de reinicio
+    restart: unless-stopped  # El contenedor se reiniciará automáticamente a menos que se detenga manualmente
