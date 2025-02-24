@@ -1,0 +1,22 @@
+version: '3.3'
+services:
+  stirling-pdf:
+    container_name: stirling-pdf
+    image: stirlingtools/stirling-pdf:latest
+    ports:
+      - '0:8080'
+    volumes:
+      - /share/Docker/stirling-pdf/trainingData:/usr/share/tessdata # Required for extra OCR languages
+      - /share/Docker/stirling-pdf/extraConfigs:/configs
+      - /share/Docker/stirling-pdf/customFiles:/customFiles/
+      - /share/Docker/stirling-pdf/logs:/logs/
+      - /share/Docker/stirling-pdf/pipeline:/pipeline/
+    environment:
+      - DOCKER_ENABLE_SECURITY=false
+    #   - LANGS=es_ES
+
+    labels:
+      tsdproxy.enable: "true"
+      tsdproxy.name: "pdf"
+      tsdproxy.scheme: "https"
+      # tsdproxy.container_port: 33010

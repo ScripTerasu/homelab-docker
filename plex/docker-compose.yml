@@ -1,0 +1,64 @@
+services:
+  plex:
+    container_name: plex
+    # depends_on:
+    #   - plex-tailscale
+    environment:
+      # - PLEX_CLAIM="<claimToken>"
+      - PLEX_CLAIM_FILE="/run/secrets/plex_claim"
+      - PLEX_UID=1000
+      - PLEX_GID=100
+    image: plexinc/pms-docker
+    networks:
+      - plex
+    restart: unless-stopped
+    ports:
+      - 32400:32400/tcp
+      - 8324:8324/tcp
+      - 32469:32469/tcp
+      - 1900:1900/udp
+      - 32410:32410/udp
+      - 32412:32412/udp
+      - 32413:32413/udp
+      - 32414:32414/udp
+    secrets:
+      - plex_claim
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /share/Docker/plex/config:/config
+      - /share/Docker/plex/transcode:/transcode
+      - /share:/Library
+
+  plex-tailscale:
+    container_name: plex-tailscale
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - SYS_MODULE
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY} # OAuth client key recommended
+      TS_EXTRA_ARGS: ${TS_EXTRA_ARGS} # Tags are required when using OAuth client
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: false
+      TS_SERVE_CONFIG: /config/serve.json
+    hostname: plex
+    image: tailscale/tailscale:latest
+    restart: unless-stopped
+    volumes:
+      # - /dev/net/tun:/dev/net/tun
+      - /share/Docker/plex-tailscale/config/:/config/
+      - /share/Docker/plex-tailscale/state:/var/lib/tailscale
+    # devices:
+    #   - /dev/net/tun:/dev/net/tun
+    networks:
+      - plex
+
+secrets:
+  plex_claim:
+    file: /share/Docker/plex/plex_claim
+
+
+networks:
+  plex:
+    name: plex
+    driver: bridge

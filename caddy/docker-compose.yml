@@ -1,0 +1,24 @@
+services:
+  caddy:
+    container_name: caddy
+    image: caddy:latest
+
+    ports:
+      - "9080:80"
+      - "9443:443"
+      - "9443:443/udp"
+
+    volumes:
+      - /share/Docker/caddy/conf:/etc/caddy
+      - /share/Docker/caddy/site:/srv
+      - caddy_data:/data
+      - caddy_config:/config
+      - /etc/localtime:/etc/localtime:ro
+
+    cap_add:
+      - NET_ADMIN
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

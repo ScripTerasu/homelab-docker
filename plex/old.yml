@@ -1,0 +1,27 @@
+# docker-compose.yml
+
+services:
+  plex:
+    container_name: plex
+    image: plexinc/pms-docker
+
+    environment:
+      # - PLEX_CLAIM="<claimToken>"
+      - PLEX_CLAIM_FILE="/run/secrets/plex_claim"
+
+    secrets:
+       - plex_claim
+
+    volumes:
+      - /share/Docker/plex/config:/config
+      - /share/Docker/plex/transcode:/transcode
+      - /share/Media:/data
+      - /etc/localtime:/etc/localtime:ro
+  
+    restart: unless-stopped
+    network_mode: host
+
+
+secrets:
+   plex_claim:
+     file: /share/Docker/plex/plex_claim
