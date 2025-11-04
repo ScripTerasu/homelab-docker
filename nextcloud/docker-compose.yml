@@ -23,6 +23,7 @@ services:
     cap_add:
       - NET_ADMIN
       - NET_RAW
+      - SYS_MODULE
     container_name: nextcloud-tailscale
     environment:
       TS_AUTHKEY: ${TS_AUTHKEY}
@@ -39,6 +40,7 @@ services:
     volumes:
       - /share/Docker/nextcloud-tailscale/state:/var/lib/tailscale
       - /share/Docker/nextcloud-tailscale/config:/config
+    devices:
       - /dev/net/tun:/dev/net/tun
 
 networks:

@@ -1,28 +1,43 @@
-# docker-compose.yml
-# Este archivo define la configuración para desplegar un contenedor Docker que ejecuta qbittorrent-nox,
-# una versión sin interfaz gráfica del cliente de torrent qBittorrent.
-
 services:
-  qbittorrent:
-    image: lscr.io/linuxserver/qbittorrent:latest
-    container_name: qbittorrent  # Nombre del contenedor
+  qBittorrent-tailscale:
+    image: tailscale/tailscale:latest
+    container_name: qBittorrent-tailscale 
+    hostname: qbittorrent 
     environment:
-      - PGID=100  # ID del grupo del usuario que ejecuta el proceso dentro del contenedor
-      - PUID=1000  # ID del usuario que ejecuta el proceso dentro del contenedor
-      - TORRENTING_PORT=6881
-      - WEBUI_PORT=8080  # Puerto interno para la interfaz web de qBittorrent
-      - TZ=America/Santiago  # Zona horaria del contenedor (Santiago de Chile)
-    
-    # Configuración de puertos
-    ports:
-      - 6881:6881/tcp  # Puerto para el tráfico TCP de BitTorrent
-      - 6881:6881/udp  # Puerto para el tráfico UDP de BitTorrent
-      - 32768:8080/tcp  # Puerto para acceder a la interfaz web desde el host
-    
-    # Configuración de volúmenes para persistencia de datos
+      TS_AUTHKEY: ${TS_AUTHKEY}
+      TS_EXTRA_ARGS: --advertise-tags=tag:qbittorrent
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: false
     volumes:
-      - /share/Docker/qBittorrent/config:/config  # Volumen para la configuración de qBittorrent
-      - /share/Download:/downloads  # Volumen para los archivos descargados
-      
-    # Política de reinicio
-    restart: unless-stopped  # El contenedor se reiniciará automáticamente a menos que se detenga manualmente
+      - /share/Docker/qbittorrent-tailscale/state:/var/lib/tailscale
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN 
+      - SYS_MODULE
+    # ports:
+    #  - 0.0.0.0:0:8080
+    restart: unless-stopped
+
+  # qBittorrent
+  qBittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qBittorrent
+    network_mode: service:qBittorrent-tailscale
+    depends_on: 
+        - qBittorrent-tailscale
+    environment:
+      - PGID=100
+      - PUID=1000
+      - WEBUI_PORT=8080
+      - DOCKER_MODS=ghcr.io/vuetorrent/vuetorrent-lsio-mod:latest
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - /share/Docker/qbittorrent/config:/config
+      - /share/Download:/downloads
+      - /share:/shared
+    cap_add:
+      - NET_ADMIN
+      - SYS_PTRACE
+    restart: unless-stopped

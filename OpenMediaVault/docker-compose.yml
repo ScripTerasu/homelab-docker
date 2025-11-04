@@ -1,0 +1,42 @@
+services:
+  qBittorrent-tailscale:
+    image: tailscale/tailscale:latest
+    container_name: qBittorrent-tailscale 
+    hostname: qbittorrent 
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY}
+      TS_EXTRA_ARGS: --advertise-tags=tag:qbittorrent
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: false
+    volumes:
+      - /share/Docker/qbittorrent-tailscale/state:/var/lib/tailscale
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN 
+      - SYS_MODULE
+    # ports:
+    #  - 0.0.0.0:0:8080
+    restart: unless-stopped
+
+  # qBittorrent
+  qBittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qBittorrent
+    network_mode: service:qBittorrent-tailscale
+    depends_on: 
+        - qBittorrent-tailscale
+    environment:
+      - PGID=100
+      - PUID=1000
+      - WEBUI_PORT=8080
+    volumes:
+      # - /etc/localtime:/etc/localtime:ro
+      # - /etc/timezone:/etc/timezone:ro
+      - /share/Docker/qbittorrent/config:/config
+      - /share/Download:/downloads
+      - /share:/shared
+    cap_add:
+      - NET_ADMIN
+      - SYS_PTRACE
+    restart: unless-stopped

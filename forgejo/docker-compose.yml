@@ -1,0 +1,60 @@
+services:
+  forgejo-tailscale:
+    image: tailscale/tailscale:latest
+    container_name: forgejo-tailscale 
+    hostname: forgejo 
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY}
+      TS_EXTRA_ARGS: --advertise-tags=tag:forgejo
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: false
+    volumes:
+      - /share/Docker/forgejo-tailscale/state:/var/lib/tailscale
+      - /share/Docker/forgejo-tailscale/config:/config
+    networks:
+      - forgejo-aio
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN 
+      - SYS_MODULE
+    restart: unless-stopped
+
+  # forgejo
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:11
+    container_name: forgejo
+    networks:
+      - forgejo-aio
+    # network_mode: service:forgejo-tailscale
+    environment:
+      # https://forgejo.org/docs/latest/admin/config-cheat-sheet/
+      - USER_GID=100
+      - USER_UID=1000
+      - FORGEJO__log__LEVEL=Trace
+      # - FORGEJO__server__PROTOCOL=http
+      # - FORGEJO__server__USE_PROXY_PROTOCOL=true
+      # - FORGEJO__server__PROXY_PROTOCOL_TLS_BRIDGING=true
+      # - FORGEJO__server__PROXY_PROTOCOL_HEADER_TIMEOUT=0
+      # - FORGEJO__server__HTTP_ADDR=0.0.0.0
+      # - FORGEJO__server__HTTP_PORT=80
+      # - FORGEJO__server__REDIRECT_OTHER_PORT=true
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - /share/Docker/forgejo/data:/data
+    ports:
+      - '0.0.0.0:32780:3000'
+      - '0.0.0.0:32782:22'
+    restart: unless-stopped
+
+
+networks:
+  forgejo-aio:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.host_binding_ipv4: "127.0.0.1" # Harden aio
+      # com.docker.network.driver.mtu: "9001" # Jumbo Frame
+    enable_ipv6: false
+    name: forgejo-aio

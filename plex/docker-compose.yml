@@ -45,11 +45,10 @@ services:
     image: tailscale/tailscale:latest
     restart: unless-stopped
     volumes:
-      # - /dev/net/tun:/dev/net/tun
       - /share/Docker/plex-tailscale/config/:/config/
       - /share/Docker/plex-tailscale/state:/var/lib/tailscale
-    # devices:
-    #   - /dev/net/tun:/dev/net/tun
+    devices:
+      - /dev/net/tun:/dev/net/tun
     networks:
       - plex
 
