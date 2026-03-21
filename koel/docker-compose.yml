@@ -1,0 +1,39 @@
+services:
+  koel:
+    image: phanan/koel
+    container_name: koel
+    depends_on:
+      - koel-postgres
+    ports:
+      - 0:80
+    environment:
+      - DB_CONNECTION=pgsql
+      - DB_HOST=koel-postgres
+      - DB_PORT=5432
+      - DB_USERNAME=koel
+      - DB_PASSWORD=Vindicate4-Uselessly6-Varsity0-Unashamed3-Unsafe0
+      - DB_DATABASE=koel
+    volumes:
+      - /share/Docker/koel/music:/music
+      - /share/Docker/koel/image_storage:/var/www/html/public/img/storage
+      - /share/Docker/koel/search_index:/var/www/html/storage/search-indexes
+
+  koel-postgres:
+    image: postgres:13
+    container_name: koel-postgres
+    volumes:
+      - /share/Docker/koel-postgres:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=koel
+      - POSTGRES_USER=koel
+      - POSTGRES_PASSWORD=Vindicate4-Uselessly6-Varsity0-Unashamed3-Unsafe0
+
+volumes:
+  db:
+    driver: local
+  music:
+    driver: local
+  image_storage:
+    driver: local
+  search_index:
+    driver: local

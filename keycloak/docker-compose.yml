@@ -1,0 +1,71 @@
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    container_name: keycloak
+    environment:
+      # Configuración de la base de datos
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak
+      
+      # Credenciales de administrador (nuevo formato)
+      KC_BOOTSTRAP_ADMIN_USER: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      
+      # Configuración de red y proxy
+      KC_HOSTNAME: 192.168.0.127
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+      
+      # Deshabilitar características no necesarias
+      KC_FEATURES: "token-exchange,admin-fine-grained-authz"
+      
+      # Configuración de memoria
+      JAVA_OPTS_APPEND: "-XX:MaxRAMPercentage=75.0 -XX:+UseContainerSupport -XX:MaxRAM=2g"
+    command: start-dev
+    ports:
+      - "32836:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: keycloak-postgres
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: keycloak
+      LANG: en_US.utf8
+      POSTGRES_INITDB_ARGS: --data-checksums --encoding=UTF8
+    volumes:
+      - /share/Docker/keycloak-postgres:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    command: postgres -c shared_buffers=256MB -c max_connections=200
+
+  dbeaver:
+    image: dbeaver/cloudbeaver:latest
+    container_name: keycloak-dbeaver
+    environment:
+      - CLOUDBEAVER_WEB_ROOT=/cloudbeaver
+      - CLOUDBEAVER_WEB_SECURE_ANONYMOUS_ACCESS=true
+      - CLOUDBEAVER_ADMIN_NAME=admin
+      - CLOUDBEAVER_ADMIN_PASSWORD=admin
+      - CLOUDBEAVER_DEFAULT_CONNECTION_DRIVER=postgresql
+      - CLOUDBEAVER_DEFAULT_CONNECTION_URL=jdbc:postgresql://postgres:5432/keycloak
+      - CLOUDBEAVER_DEFAULT_CONNECTION_USER=keycloak
+      - CLOUDBEAVER_DEFAULT_CONNECTION_PASSWORD=keycloak
+      - CLOUDBEAVER_DEFAULT_CONNECTION_NAME=Keycloak DB
+    ports:
+      - "32837:8978"
+    depends_on:
+      - postgres
+    restart: unless-stopped

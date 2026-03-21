@@ -1,0 +1,68 @@
+services:
+  # outline-tailscale:
+  #   image: tailscale/tailscale:latest
+  #   container_name: outline-tailscale 
+  #   hostname: outline 
+  #   environment:
+  #     TS_AUTHKEY: ${TS_AUTHKEY}
+  #     TS_EXTRA_ARGS: --advertise-tags=tag:outline
+  #     # TS_SERVE_CONFIG: /config/serve.json
+  #     TS_STATE_DIR: /var/lib/tailscale
+  #     TS_USERSPACE: false
+  #   volumes:
+  #     - /share/Docker/outline-tailscale/state:/var/lib/tailscale
+  #     - /share/Docker/outline-tailscale/config:/config
+  #   devices:
+  #     - /dev/net/tun:/dev/net/tun
+  #   cap_add:
+  #     - NET_ADMIN 
+  #     - SYS_MODULE
+  #   restart: unless-stopped
+
+
+  outline:
+    image: docker.getoutline.com/outlinewiki/outline:latest
+    container_name: outline
+    env_file: ./docker.env
+    ports:
+      - "33000:33000"
+    expose:
+      - "33000"
+    volumes:
+      - /share/Docker/outline:/var/lib/outline/data
+    depends_on:
+      - outline-postgres
+      - outline-redis
+
+  outline-redis:
+    image: redis
+    container_name: outline-redis
+    env_file: ./docker.env
+    expose:
+      - "6379"
+    volumes:
+      - /share/Docker/outline-redis/redis.conf:/redis.conf
+    command: ["redis-server", "/redis.conf"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 30s
+      retries: 3
+
+  outline-postgres:
+    image: postgres
+    container_name: outline-postgres
+    env_file: ./docker.env
+    expose:
+      - "5432"
+    volumes:
+      - /share/Docker/outline-postgres:/var/lib/postgresql/18/docker
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "outline", "-U", "user"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    environment:
+      POSTGRES_USER: 'user'
+      POSTGRES_PASSWORD: 'pass'
+      POSTGRES_DB: 'outline'

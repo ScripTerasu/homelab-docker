@@ -1,33 +1,33 @@
 services:
-  gitlab-tailscale:
-    image: tailscale/tailscale:latest
-    container_name: gitlab-tailscale 
-    hostname: gitlab 
-    environment:
-      TS_AUTHKEY: ${TS_AUTHKEY}
-      TS_EXTRA_ARGS: --advertise-tags=tag:gitlab
-      # TS_SERVE_CONFIG: /config/serve.json
-      TS_STATE_DIR: /var/lib/tailscale
-      TS_USERSPACE: false
-    volumes:
-      - /share/Docker/gitlab-tailscale/state:/var/lib/tailscale
-      - /share/Docker/gitlab-tailscale/config:/config
-    devices:
-      - /dev/net/tun:/dev/net/tun
-    cap_add:
-      - NET_ADMIN 
-      - SYS_MODULE
-    restart: unless-stopped
+    gitlab-tailscale:
+        image: tailscale/tailscale:latest
+        container_name: gitlab-tailscale
+        hostname: gitlab
+        environment:
+            TS_AUTHKEY: ${TS_AUTHKEY}
+            TS_EXTRA_ARGS: --advertise-tags=tag:gitlab
+            # TS_SERVE_CONFIG: /config/serve.json
+            TS_STATE_DIR: /var/lib/tailscale
+            TS_USERSPACE: false
+        volumes:
+            - /share/Docker/gitlab-tailscale/state:/var/lib/tailscale
+            - /share/Docker/gitlab-tailscale/config:/config
+        devices:
+            - /dev/net/tun:/dev/net/tun
+        cap_add:
+            - NET_ADMIN
+            - SYS_MODULE
+        restart: unless-stopped
 
-  # gitlab
-  gitlab:
-    image: gitlab/gitlab-ce:latest
-    container_name: gitlab
-    network_mode: service:gitlab-tailscale
-    depends_on: 
-      - gitlab-tailscale
-    volumes:
-      - /share/Docker/gitlab/config:/etc/gitlab
-      - /share/Docker/gitlab/logs:/var/log/gitlab
-      - /share/Docker/gitlab/data:/var/opt/gitlab
-    restart: always
+    # gitlab
+    gitlab:
+        image: gitlab/gitlab-ce:latest
+        container_name: gitlab
+        network_mode: service:gitlab-tailscale
+        depends_on:
+            - gitlab-tailscale
+        volumes:
+            - /share/Docker/gitlab/config:/etc/gitlab
+            - /share/Docker/gitlab/logs:/var/log/gitlab
+            - /share/Docker/gitlab/data:/var/opt/gitlab
+        restart: unless-stopped

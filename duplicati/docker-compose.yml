@@ -1,0 +1,46 @@
+services:
+    duplicati-tailscale:
+        image: tailscale/tailscale:latest
+        container_name: duplicati-tailscale
+        hostname: duplicati
+        environment:
+            # TS_AUTHKEY_FILE: /run/secrets/ts_authkey
+            TS_AUTHKEY: tskey-auth-kbMdM1nHYR11CNTRL-7k8JMxajPZB5vb1q8YqbaB1jhQ6ipmtTG
+            TS_EXTRA_ARGS: --advertise-tags=tag:duplicati
+            TS_SERVE_CONFIG: /config/serve.json
+            TS_STATE_DIR: /var/lib/tailscale
+            TS_USERSPACE: false
+        volumes:
+            - /share/Docker/duplicati-tailscale/state:/var/lib/tailscale
+            - /share/Docker/duplicati-tailscale/config:/config
+        devices:
+            - /dev/net/tun:/dev/net/tun
+        cap_add:
+            - NET_ADMIN
+            - SYS_MODULE
+        restart: unless-stopped
+        secrets:
+            - ts_authkey
+
+    duplicati:
+        image: duplicati/duplicati:latest
+        container_name: duplicati
+        restart: unless-stopped
+        network_mode: service:duplicati-tailscale
+        depends_on:
+            - duplicati-tailscale
+        environment:
+            - DUPLICATI__WEBSERVICE_PASSWORD_FILE=/run/secrets/duplicati_password
+            - DUPLICATI__WEBSERVICE_ALLOWED_HOSTNAMES=*
+        volumes:
+            - /share/Docker/duplicati/config:/data
+            - /share/Docker/duplicati/backup:/backup
+            - /share:/source:ro
+        secrets:
+            - duplicati_password
+
+secrets:
+    ts_authkey:
+        file: /share/Docker/duplicati-tailscale/ts_authkey
+    duplicati_password:
+        file: /share/Docker/duplicati/duplicati_password

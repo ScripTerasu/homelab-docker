@@ -1,0 +1,43 @@
+version: "3.8"
+services:
+    rclone:
+        image: rclone/rclone:latest
+        container_name: rclone
+        command: rcd --rc-addr=0.0.0.0:33572 --rc-no-auth
+        volumes:
+            - /share/Docker/rclone/config:/config/rclone
+            - /share/Docker/rclone/data:/data
+            # - ./logs:/logs
+            # - ./cache:/root/.cache/rclone # This is for the WebUI, not VFS
+            # - /:/hostfs:rshared
+            # - /var/cache/rclone:/vfsCache
+            # - /etc/passwd:/etc/passwd:ro
+            # - /etc/group:/etc/group:ro
+            # - /etc/fuse.conf:/etc/fuse.conf:ro
+        # devices:
+        #     - /dev/fuse:/dev/fuse:rwm
+        ports:
+            - 33572:33572
+        cap_add:
+            - SYS_ADMIN
+        # security_opt:
+        #     - apparmor:unconfined
+        # command:
+        #     - rcd
+        #     - --rc-web-gui
+        #     - --rc-web-gui-no-open-browser
+        #     - --rc-addr=:5572
+        #     - --rc-user=AGOODUSERNAME
+        #     - --rc-pass=AGOODPASSWORD
+        #     - --log-file=/logs/rclone.log
+        #     - --log-level=NOTICE
+        #     - --cache-dir=/vfsCache
+        # networks:
+        #     - reverse-proxy-network # Optional
+        #     - rclone-net
+        # If not using reverse proxy, provide a host:container port for --rc-addr
+        #ports:
+        #  - 5572:5572
+        # environment:
+        #     - TZ=America/New_York
+        restart: unless-stopped

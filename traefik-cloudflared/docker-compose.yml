@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # 1. Contenedor de Cloudflare Tunnel
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    networks:
+      - proxy
+    restart: unless-stopped
+
+  # 2. Contenedor de Traefik
+  traefik:
+    image: traefik:v3.0
+    command:
+      - "--api.insecure=true" # Habilita el dashboard en el puerto 8080 (solo para pruebas locales)
+      - "--providers.docker=true" # Le dice a Traefik que escuche a Docker
+      - "--providers.docker.exposedbydefault=false" # No exponer contenedores por defecto
+      - "--entrypoints.web.address=:80" # Punto de entrada HTTP interno
+    ports:
+      # Exponemos el dashboard al host local (Opcional, no recomendado en producción sin auth)
+      - "127.0.0.1:8080:8080"
+      # NOTA: ¡No exponemos los puertos 80 ni 443 al host! El tráfico entra por cloudflared.
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro" # Permite a Traefik leer los contenedores
+    networks:
+      - proxy
+    restart: unless-stopped
+
+  # 3. Aplicación de prueba
+  whoami:
+    image: traefik/whoami
+    labels:
+      - "traefik.enable=true"
+      # Cambia esto por el dominio que configuraste en Cloudflare
+      - "traefik.http.routers.whoami.rule=Host(`app.tudominio.com`)"
+      - "traefik.http.routers.whoami.entrypoints=web"
+    networks:
+      - proxy
+    restart: unless-stopped
+
+networks:
+  proxy:
+    name: proxy
